@@ -23,7 +23,7 @@ const Header: React.FC = () => {
   const linkClasses = "px-3 py-2 rounded-md text-sm font-medium text-slate-300 hover:text-white hover:bg-zinc-700 transition-colors";
 
   return (
-    <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? 'bg-zinc-900/80 backdrop-blur-sm border-b border-zinc-700' : 'bg-transparent'}`}>
+    <header onKeyDown={(event) => { if (event.key === 'Escape') { setIsOpen(false); document.getElementById('menu-toggle')?.focus(); } }} className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? 'bg-zinc-900/80 backdrop-blur-sm border-b border-zinc-700' : 'bg-transparent'}`}>
       <nav className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <div className="flex-shrink-0">
@@ -45,10 +45,11 @@ const Header: React.FC = () => {
               onClick={() => setIsOpen(!isOpen)}
               type="button"
               className="bg-zinc-800 inline-flex items-center justify-center p-2 rounded-md text-slate-400 hover:text-white hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-zinc-800 focus:ring-white"
+              id="menu-toggle"
               aria-controls="mobile-menu"
-              aria-expanded="false"
+              aria-expanded={isOpen}
             >
-              <span className="sr-only">Abrir menu principal</span>
+              <span className="sr-only">{isOpen ? 'Fechar menu principal' : 'Abrir menu principal'}</span>
               {!isOpen ? (
                 <svg className="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16" />

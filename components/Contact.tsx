@@ -7,7 +7,7 @@ const socialLinks = [
 ];
 
 const Contact: React.FC = () => {
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' });
+  const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' });
   const [status, setStatus] = useState({ submitting: false, info: { error: false, message: '' } });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -18,9 +18,12 @@ const Contact: React.FC = () => {
     e.preventDefault();
     setStatus({ submitting: true, info: { error: false, message: '' } });
 
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 25000);
     try {
       const res = await fetch('/api/contact', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(formData),
       });
@@ -37,16 +40,21 @@ const Contact: React.FC = () => {
           console.error("Server returned a non-JSON error response.");
           errorMessage = 'Não foi possível conectar ao servidor. Por favor, tente novamente mais tarde.';
         }
-        throw new Error(errorMessage);
+        setStatus({ submitting: false, info: { error: true, message: errorMessage } });
+        return;
       }
       
       const data = await res.json();
       setStatus({ submitting: false, info: { error: false, message: data.message || 'Obrigado! Sua mensagem foi enviada.' } });
-      setFormData({ name: '', email: '', message: '' }); // Reset form
+      setFormData({ name: '', email: '', message: '', website: '' }); // Reset form
       
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Ocorreu um erro inesperado.';
+      const errorMessage = error instanceof Error && error.name === 'AbortError'
+        ? 'O envio demorou mais que o esperado. Confira seu e-mail ou tente outro canal antes de reenviar.'
+        : 'Não foi possível concluir o envio. Tente novamente ou utilize outro canal de contato.';
       setStatus({ submitting: false, info: { error: true, message: errorMessage } });
+    } finally {
+      window.clearTimeout(timeout);
     }
   };
 
@@ -59,19 +67,24 @@ const Contact: React.FC = () => {
           <p className="mt-4 max-w-2xl mx-auto text-lg text-slate-400">Vamos conversar sobre seu próximo projeto.</p>
         </div>
         <div className="max-w-xl mx-auto">
-          <form onSubmit={handleSubmit} className="space-y-6">
+          <form onSubmit={handleSubmit} className="space-y-6" aria-busy={status.submitting}>
+            <div className="hidden" aria-hidden="true">
+              <label htmlFor="website">Deixe este campo vazio</label>
+              <input id="website" name="website" tabIndex={-1} autoComplete="off" value={formData.website} onChange={handleChange} />
+            </div>
             <div>
               <label htmlFor="name" className="sr-only">Nome</label>
-              <input type="text" name="name" id="name" required placeholder="Seu Nome" value={formData.name} onChange={handleChange} className="w-full bg-zinc-700 border border-zinc-600 rounded-md py-3 px-4 text-white focus:ring-sky-500 focus:border-sky-500 transition disabled:opacity-50" disabled={status.submitting}/>
+              <input type="text" name="name" id="name" autoComplete="name" maxLength={100} required placeholder="Seu Nome" value={formData.name} onChange={handleChange} className="w-full bg-zinc-700 border border-zinc-600 rounded-md py-3 px-4 text-white focus:ring-sky-500 focus:border-sky-500 transition disabled:opacity-50" disabled={status.submitting}/>
             </div>
             <div>
               <label htmlFor="email" className="sr-only">Email</label>
-              <input type="email" name="email" id="email" required placeholder="Seu Email" value={formData.email} onChange={handleChange} className="w-full bg-zinc-700 border border-zinc-600 rounded-md py-3 px-4 text-white focus:ring-sky-500 focus:border-sky-500 transition disabled:opacity-50" disabled={status.submitting}/>
+              <input type="email" name="email" id="email" autoComplete="email" maxLength={254} required placeholder="Seu Email" value={formData.email} onChange={handleChange} className="w-full bg-zinc-700 border border-zinc-600 rounded-md py-3 px-4 text-white focus:ring-sky-500 focus:border-sky-500 transition disabled:opacity-50" disabled={status.submitting}/>
             </div>
             <div>
               <label htmlFor="message" className="sr-only">Mensagem</label>
-              <textarea name="message" id="message" rows={4} required placeholder="Sua Mensagem" value={formData.message} onChange={handleChange} className="w-full bg-zinc-700 border border-zinc-600 rounded-md py-3 px-4 text-white focus:ring-sky-500 focus:border-sky-500 transition resize-none disabled:opacity-50" disabled={status.submitting}></textarea>
+              <textarea name="message" id="message" rows={4} maxLength={5000} required placeholder="Sua Mensagem" value={formData.message} onChange={handleChange} className="w-full bg-zinc-700 border border-zinc-600 rounded-md py-3 px-4 text-white focus:ring-sky-500 focus:border-sky-500 transition resize-none disabled:opacity-50" disabled={status.submitting}></textarea>
             </div>
+            <p className="text-sm text-slate-400">Seus dados serão usados para responder ao contato. Não envie dados sensíveis. <a className="text-sky-400 underline" href="/privacidade.html">Aviso de privacidade</a>.</p>
             <div className="text-center">
               <button type="submit" className="w-full sm:w-auto px-8 py-3 bg-sky-600 text-white font-semibold rounded-lg hover:bg-sky-500 transition-colors duration-300 disabled:bg-sky-800 disabled:cursor-not-allowed" disabled={status.submitting}>
                 {status.submitting ? 'Enviando...' : 'Enviar Mensagem'}
@@ -79,11 +92,13 @@ const Contact: React.FC = () => {
             </div>
           </form>
 
+          <div role="status" aria-live="polite" aria-atomic="true">
           {status.info.message && (
             <div className={`mt-6 text-center text-sm font-medium p-3 rounded-md ${status.info.error ? 'bg-red-900/50 text-red-300 border border-red-700' : 'bg-green-900/50 text-green-300 border border-green-700'}`}>
               {status.info.message}
             </div>
           )}
+          </div>
           
           <div className="mt-12 text-center">
             <p className="text-slate-400 mb-4">Ou me encontre em:</p>
