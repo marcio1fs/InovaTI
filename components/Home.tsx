@@ -6,7 +6,7 @@ const Home: React.FC = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 text-center animate-fade-in">
         <div className="flex flex-col items-center">
           <div className="w-40 h-40 rounded-full mb-6 border-4 border-zinc-700 shadow-lg overflow-hidden bg-zinc-800">
-             <img src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=2070&auto=format&fit=crop" alt="Notebook exibindo código de programação em uma mesa" className="w-full h-full object-cover" />
+             <div className="w-full h-full flex items-center justify-center text-5xl font-extrabold text-sky-400" aria-hidden="true">MF</div>
           </div>
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-white tracking-tight">
             Marcio Farias
